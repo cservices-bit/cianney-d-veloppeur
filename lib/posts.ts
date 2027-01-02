@@ -29,12 +29,20 @@ export function getAllPosts(): PostMeta[] {
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
-export function getPost(slug: string) {
+export function getPost(slug: string): { meta: PostMeta; content: string } | null {
   const file = path.join(CONTENT_DIR, `${slug}.mdx`);
   if (!fs.existsSync(file)) return null;
   const raw = fs.readFileSync(file, "utf8");
   const { data, content } = parseFrontmatter(raw);
-  return { meta: { slug, ...data }, content };
+  return {
+    meta: {
+      slug,
+      title: data.title ?? slug,
+      date: data.date ?? "",
+      summary: data.summary ?? "",
+    },
+    content,
+  };
 }
 
 function parseFrontmatter(raw: string) {
@@ -43,7 +51,8 @@ function parseFrontmatter(raw: string) {
   const data: Record<string, string> = {};
   for (const line of match[1].split("\n")) {
     const [k, ...rest] = line.split(":");
-    if (k && rest.length) data[k.trim()] = rest.join(":").trim().replace(/^"|"$/g, "");
+    if (k && rest.length)
+      data[k.trim()] = rest.join(":").trim().replace(/^"|"$/g, "");
   }
   return { data, content: match[2] };
 }
